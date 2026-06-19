@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>โปรแกรมคำนวณยางคอมเปาวด์และสารเคมี</title>
+    
+    <!-- Google Fonts: Inter & Sarabun for Thai support -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Lucide Icons for modern UI icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="dark-theme">
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-logo">
+                <div class="logo-icon">
+                    <i data-lucide="flask-conical"></i>
+                </div>
+                <div class="logo-text">
+                    <h1>ระบบคำนวณสูตรยางคอมเปาวด์</h1>
+                    <p>ระบบคำนวณสูตรและน้ำหนักยางคอมเปาวด์ (Rubber Compound Calculator)</p>
+                </div>
+            </div>
+            <div class="header-controls">
+                <button id="theme-toggle" class="btn-icon" title="เปลี่ยนธีม">
+                    <i data-lucide="sun" class="sun-icon"></i>
+                    <i data-lucide="moon" class="moon-icon"></i>
+                </button>
+                <button id="btn-reset" class="btn btn-secondary">
+                    <i data-lucide="rotate-ccw"></i> รีเซ็ตสูตรเริ่มต้น
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Layout -->
+        <main class="app-content">
+            <!-- Left Panel: Recipe Management -->
+            <section class="panel recipe-panel">
+                <div class="panel-header">
+                    <div class="panel-title">
+                        <i data-lucide="file-spreadsheet"></i>
+                        <h2>ตารางสูตรสารเคมี (Recipe Formula)</h2>
+                    </div>
+                    <button id="btn-add-row" class="btn btn-primary btn-sm">
+                        <i data-lucide="plus"></i> เพิ่มสารเคมี
+                    </button>
+                </div>
+                <div class="table-container">
+                    <table id="recipe-table">
+                        <thead>
+                            <tr>
+                                <th class="col-drag"></th>
+                                <th class="col-name">ชื่อสารเคมี</th>
+                                <th class="col-phr">ปริมาณ Phr</th>
+                                <th class="col-sg">ถ.พ. (SG)</th>
+                                <th class="col-vol">ปริมาตร (cm³)</th>
+                                <th class="col-weight">น้ำหนัก (g)</th>
+                                <th class="col-action"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="recipe-tbody">
+                            <!-- Dynamic rows will be inserted here by JS -->
+                        </tbody>
+                        <tfoot>
+                            <tr class="total-row">
+                                <td></td>
+                                <td>รวม (Total)</td>
+                                <td id="total-phr">0.00</td>
+                                <td id="compound-sg-inline" class="text-accent">0.00</td>
+                                <td id="total-vol">0.00</td>
+                                <td id="total-weight" class="text-success">0.00</td>
+                                <td></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Right Panel: Mixer Config & Results -->
+            <div class="dashboard-panel-group">
+                <!-- Mixer Config -->
+                <section class="panel config-panel">
+                    <div class="panel-header">
+                        <div class="panel-title">
+                            <i data-lucide="settings"></i>
+                            <h2>การตั้งค่าเครื่องบดผสม (Mixer Configuration)</h2>
+                        </div>
+                    </div>
+                    <div class="config-grid">
+                        <div class="input-group">
+                            <label for="chamber-volume">
+                                ปริมาตรห้องบด (Chamber Volume) <span class="unit">(cm³)</span>
+                            </label>
+                            <div class="input-with-icon">
+                                <i data-lucide="box"></i>
+                                <input type="number" id="chamber-volume" min="1" step="50" value="1200">
+                            </div>
+                        </div>
+                        <div class="input-group">
+                            <label for="fill-factor">
+                                ตัวคูณการเติม (Fill Factor) <span class="unit">(0.0 - 1.0)</span>
+                            </label>
+                            <div class="input-with-icon">
+                                <i data-lucide="sliders"></i>
+                                <input type="number" id="fill-factor" min="0.01" max="1" step="0.05" value="0.75">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="config-summary">
+                        <div class="summary-item">
+                            <span class="label">สูตรคำนวณปริมาตรยางคอมเปาวด์หลังผสม:</span>
+                            <span class="value-formula">Chamber Volume &times; Fill Factor</span>
+                        </div>
+                        <div class="summary-item highlight">
+                            <span class="label">ปริมาตรคอมเปาวด์เป้าหมาย (Target Volume):</span>
+                            <span class="value" id="target-volume-display">900.00 <span class="unit">cm³</span></span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Calculation Results Dashboard -->
+                <section class="panel results-panel">
+                    <div class="panel-header">
+                        <div class="panel-title">
+                            <i data-lucide="layout-dashboard"></i>
+                            <h2>แผงสรุปผลการคำนวณ (Calculation Results)</h2>
+                        </div>
+                        <div class="export-actions">
+                            <button id="btn-export-csv" class="btn btn-secondary btn-sm">
+                                <i data-lucide="download"></i> Export CSV
+                            </button>
+                            <button id="btn-print" class="btn btn-secondary btn-sm">
+                                <i data-lucide="printer"></i> พิมพ์ / PDF
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- KPI Cards Grid -->
+                    <div class="kpi-grid">
+                        <div class="kpi-card">
+                            <div class="kpi-icon icon-phr"><i data-lucide="gauge"></i></div>
+                            <div class="kpi-content">
+                                <span class="kpi-label">ปริมาณ Phr รวม</span>
+                                <h3 class="kpi-value" id="kpi-total-phr">0.00</h3>
+                                <span class="kpi-unit">Phr</span>
+                            </div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-icon icon-sg"><i data-lucide="weight"></i></div>
+                            <div class="kpi-content">
+                                <span class="kpi-label">ถ.พ. ยางคอมเปาวด์ (Compound SG)</span>
+                                <h3 class="kpi-value" id="kpi-compound-sg">0.00</h3>
+                                <span class="kpi-unit">g/cm³</span>
+                            </div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-icon icon-vol"><i data-lucide="droplet"></i></div>
+                            <div class="kpi-content">
+                                <span class="kpi-label">ปริมาตรรวมสาร (Recipe Vol)</span>
+                                <h3 class="kpi-value" id="kpi-total-vol">0.00</h3>
+                                <span class="kpi-unit">cm³</span>
+                            </div>
+                        </div>
+                        <div class="kpi-card highlight-success">
+                            <div class="kpi-icon icon-weight"><i data-lucide="anchor"></i></div>
+                            <div class="kpi-content">
+                                <span class="kpi-label">น้ำหนักคอมเปาวด์รวม (Batch Weight Q)</span>
+                                <h3 class="kpi-value" id="kpi-batch-weight">0.00</h3>
+                                <span class="kpi-unit">กรัม (g)</span>
+                            </div>
+                        </div>
+                        <div class="kpi-card highlight-accent col-span-2">
+                            <div class="kpi-icon icon-mf"><i data-lucide="binary"></i></div>
+                            <div class="kpi-content">
+                                <div class="mf-layout">
+                                    <div>
+                                        <span class="kpi-label">ตัวคูณสูตร (Multiplication Factor - MF)</span>
+                                        <h3 class="kpi-value" id="kpi-mf">0.00</h3>
+                                    </div>
+                                    <div class="mf-formula">
+                                        <span class="formula-label">สูตรคำนวณ:</span>
+                                        <code class="formula-code">MF = Weight (Q) / Total Phr</code>
+                                        <span id="mf-calc-details" class="formula-detail">1383 / 265.3 = 5.21</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Visual Distribution Chart -->
+                    <div class="chart-section">
+                        <h3>สัดส่วนปริมาตรของสารเคมี (Volume Distribution %)</h3>
+                        <div class="bar-chart-container">
+                            <div id="distribution-bar" class="stacked-bar">
+                                <!-- Dynamic segment bars will be inserted here by JS -->
+                            </div>
+                        </div>
+                        <div id="chart-legend" class="chart-legend">
+                            <!-- Dynamic legend will be inserted here by JS -->
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+        
+        <footer class="app-footer">
+            <p>&copy; 2026 ระบบคำนวณสูตรยางคอมเปาวด์. ข้อมูลอ้างอิงตามโครงสร้างคำนวณมาตรฐานอุตสาหกรรมยาง</p>
+        </footer>
+    </div>
+
+    <!-- Script -->
+    <script src="app.js"></script>
+</body>
+</html>
